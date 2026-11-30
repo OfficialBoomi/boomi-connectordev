@@ -1,4 +1,4 @@
 <GenericConnectorDescriptor>
-    <field id="baseUrl" label="Base URL" type="string"/>
+    <field id="url" label="URL" type="string"/>
     <operation types="EXECUTE" supportsBrowse="false"/>
 </GenericConnectorDescriptor>

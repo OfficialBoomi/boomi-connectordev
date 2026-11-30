@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.0.67
+
+- Show how to test a custom operation type or selected fields with `SimpleOperationContext`.
+
+
+## 0.0.66
+
+- Prefer static object types for a fixed set, tested with `GET_OBJECT_DEFINITIONS` or `CUSTOM`.
+
+
+## 0.0.65
+
+- Both templates use the REST framework connection's Apache client.
+
+
 ## 0.0.64
 
 - Add an index of Boomi's open-source sample connectors.

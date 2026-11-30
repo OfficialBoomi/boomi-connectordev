@@ -1,18 +1,18 @@
 package com.example.connector;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 
+import org.apache.http.HttpEntity;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
+
 import com.boomi.connector.api.Expression;
 import com.boomi.connector.api.FilterData;
 import com.boomi.connector.api.GroupingExpression;
-import com.boomi.connector.api.OperationContext;
 import com.boomi.connector.api.OperationResponse;
 import com.boomi.connector.api.OperationStatus;
 import com.boomi.connector.api.Payload;
@@ -28,7 +28,8 @@ import com.boomi.util.json.splitter.JsonRootArraySplitter;
 import com.boomi.util.json.splitter.JsonSplitter;
 
 /**
- * Needs boomi-json-util and Jackson bundled (references/build_and_package.md, Dependency rules).
+ * Needs boomi-json-util bundled (references/build_and_package.md, Dependency rules) and the scaffolded connector's
+ * nested Connection ({@code <Class>.Connection}).
  * Pairs with:
  * <pre>
  * &lt;operation types="QUERY" supportsBrowse="true"&gt;
@@ -44,39 +45,39 @@ import com.boomi.util.json.splitter.JsonSplitter;
  */
 public class ExampleQueryOperation extends BaseQueryOperation {
 
-    private static final int CONNECT_TIMEOUT_MS = 30000;
-    private static final int READ_TIMEOUT_MS = 60000;
-
-    private final String _baseUrl;
     private final String _objectType;
 
-    public ExampleQueryOperation(OperationContext context) {
-        super(context);
-        _baseUrl = context.getConnectionProperties().getProperty("baseUrl");
-        _objectType = context.getObjectTypeId();
+    public ExampleQueryOperation(ExampleConnector.Connection connection) {
+        super(connection);
+        _objectType = connection.getContext().getObjectTypeId();
+    }
+
+    @Override
+    public ExampleConnector.Connection getConnection() {
+        return (ExampleConnector.Connection) super.getConnection();
     }
 
     @Override
     protected void executeQuery(QueryRequest request, OperationResponse response) {
         FilterData input = request.getFilter();
-        InputStream outputData = null;
+        ExampleConnector.Connection connection = getConnection();
+        CloseableHttpResponse resp = null;
         JsonSplitter splitter = null;
         try {
-            String url = buildUrl(input.getFilter());
-            HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            int code = connection.getResponseCode();
-            String message = connection.getResponseMessage();
-            outputData = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            if (outputData == null) {
+            HttpGet get = new HttpGet(buildUrl(connection, input.getFilter()));
+            // the context carries credentials and timeouts; never execute without it
+            resp = connection.getHttpClient().execute(get, connection.getHttpContext());
+            int code = resp.getStatusLine().getStatusCode();
+            String message = resp.getStatusLine().getReasonPhrase();
+            HttpEntity entity = resp.getEntity();
+            if (entity == null) {
                 ResponseUtil.addPartialResultWithHttpStatus(response, input, code, message);
             } else if (code >= 400) {
                 ResponseUtil.addPartialResultWithHttpStatus(response, input, code, message,
-                        PayloadUtil.toPayload(outputData));
+                        PayloadUtil.toPayload(entity.getContent()));
             } else {
                 // one document per record, streamed as read
-                splitter = new JsonRootArraySplitter(outputData);
+                splitter = new JsonRootArraySplitter(entity.getContent());
                 for (Payload payload : splitter) {
                     response.addPartialResult(input, OperationStatus.SUCCESS, String.valueOf(code), message, payload);
                 }
@@ -87,13 +88,13 @@ public class ExampleQueryOperation extends BaseQueryOperation {
             response.getLogger().log(Level.SEVERE, "query failed", e);
             response.addPartialResult(input, OperationStatus.FAILURE, "-1", e.getMessage(), null);
         } finally {
-            IOUtil.closeQuietly(outputData, splitter);
+            IOUtil.closeQuietly(splitter, resp);
         }
         response.finishPartialResult(input);
     }
 
-    private String buildUrl(QueryFilter filter) throws Exception {
-        StringBuilder url = new StringBuilder(_baseUrl).append('/').append(_objectType);
+    private String buildUrl(ExampleConnector.Connection connection, QueryFilter filter) throws Exception {
+        StringBuilder url = new StringBuilder(connection.getUrl().toString()).append('/').append(_objectType);
         List<String> params = new ArrayList<>();
         Expression root = filter == null ? null : filter.getExpression();
         if (root != null) {

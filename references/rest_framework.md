@@ -30,6 +30,7 @@ try (CloseableHttpResponse resp = conn.getHttpClient().execute(get, conn.getHttp
 ```
 
 - **The context is mandatory.** `execute(request)` without `getHttpContext()` sends no credentials even with `auth=BASIC` and a valid username/password. Locally that surfaces as a plain 401; on a cloud runtime it is an `AccessControlException` (gotchas.md, Cloud runtime restrictions).
+- Connect and read timeouts come from the `connectTimeout` and `readTimeout` connection fields and default to infinite: declare the fields or override `getConnectTimeout()` / `getReadTimeout()` with a fallback, as the scaffolding template does.
 - **Do not call `getClient()` outside EXECUTE.** It throws `IllegalArgumentException: Http Method` — a typed operation has no custom operation type.
 - Status mapping, paging, and the request itself are the operation's job; nothing from `RestOperation` applies.
 

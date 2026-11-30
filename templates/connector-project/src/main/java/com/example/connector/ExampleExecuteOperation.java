@@ -1,11 +1,12 @@
 package com.example.connector;
 
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
+
+import org.apache.http.HttpEntity;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
 
 import com.boomi.connector.api.ObjectData;
-import com.boomi.connector.api.OperationContext;
 import com.boomi.connector.api.OperationResponse;
 import com.boomi.connector.api.UpdateRequest;
 import com.boomi.connector.util.BaseUpdateOperation;
@@ -15,38 +16,39 @@ import com.boomi.util.IOUtil;
 
 public class ExampleExecuteOperation extends BaseUpdateOperation {
 
-    private static final int CONNECT_TIMEOUT_MS = 30000;
-    private static final int READ_TIMEOUT_MS = 60000;
+    public ExampleExecuteOperation(ExampleConnector.Connection connection) {
+        super(connection);
+    }
 
-    private final String _baseUrl;
-
-    public ExampleExecuteOperation(OperationContext context) {
-        super(context);
-        _baseUrl = context.getConnectionProperties().getProperty("baseUrl");
+    @Override
+    public ExampleConnector.Connection getConnection() {
+        return (ExampleConnector.Connection) super.getConnection();
     }
 
     @Override
     protected void executeUpdate(UpdateRequest request, OperationResponse response) {
+        ExampleConnector.Connection connection = getConnection();
         for (ObjectData input : request) {
             InputStream inputData = input.getData();
-            InputStream outputData = null;
             try {
-                HttpURLConnection connection = (HttpURLConnection) URI.create(_baseUrl).toURL().openConnection();
-                connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                connection.setReadTimeout(READ_TIMEOUT_MS);
-                int code = connection.getResponseCode();
-                outputData = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
-                if (outputData == null) {
-                    ResponseUtil.addEmptyResultWithHttpStatus(response, input, code, connection.getResponseMessage());
-                } else {
-                    // the payload reads the response stream as the platform consumes it; never buffer it first
-                    ResponseUtil.addResultWithHttpStatus(response, input, code, connection.getResponseMessage(),
-                            PayloadUtil.toPayload(outputData));
+                HttpGet get = new HttpGet(connection.getUrl().toURI());
+                // the context carries credentials and timeouts; never execute without it
+                try (CloseableHttpResponse resp = connection.getHttpClient().execute(get, connection.getHttpContext())) {
+                    int code = resp.getStatusLine().getStatusCode();
+                    String message = resp.getStatusLine().getReasonPhrase();
+                    HttpEntity entity = resp.getEntity();
+                    if (entity == null) {
+                        ResponseUtil.addEmptyResultWithHttpStatus(response, input, code, message);
+                    } else {
+                        // the payload reads the response stream as the platform consumes it; never buffer it first
+                        ResponseUtil.addResultWithHttpStatus(response, input, code, message,
+                                PayloadUtil.toPayload(entity.getContent()));
+                    }
                 }
             } catch (Exception e) {
                 ResponseUtil.addExceptionFailure(response, input, e);
             } finally {
-                IOUtil.closeQuietly(inputData, outputData);
+                IOUtil.closeQuietly(inputData);
             }
         }
     }

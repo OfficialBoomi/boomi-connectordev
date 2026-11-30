@@ -180,7 +180,7 @@ try (JsonParser p = MAPPER.getFactory().createParser(outputData)) {
 
 ## Browser
 
-Extend `BaseBrowser`; implement `getObjectTypes()` and `getObjectDefinitions(objectTypeId, roles)`. Return one definition per requested role, in the order of `roles`. The platform binds `definitions[i]` to `roles[i]` by position and never checks: a reversed list imports cleanly with no profiles — or, when each definition sets both content types, with Request and Response silently swapped — and with one missing, the rest shift a slot and the last role gets no profile.
+Extend `BaseBrowser`; implement `getObjectTypes()` and `getObjectDefinitions(objectTypeId, roles)`. Return one definition per requested role, in the order of `roles`. The platform binds `definitions[i]` to `roles[i]` by position and never checks: a reversed list imports cleanly with no profiles — or, when each definition sets both content types, with Request and Response silently swapped — and with one missing, the rest shift a slot and the last role gets no profile. With static object types `getObjectTypes()` is still required but its output is unused (descriptor.md, Choosing browse mode).
 
 For DELETE the INPUT schema is ignored; the request profile is always the platform's (gotchas.md, Where GET and DELETE ids come from).
 

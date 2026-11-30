@@ -61,9 +61,8 @@ connector {
 }
 
 dependencies {
-    // REST framework; omit if using base classes only
+    // REST framework, which brings connector-sdk-util; with base classes only, declare connector-sdk-util instead
     api "com.boomi.connsdk:connector-sdk-rest:${connector.sdkVersion.get()}"
-    api "com.boomi.connsdk:connector-sdk-util"
 }
 
 jar { archiveBaseName = "my-connector" }
@@ -197,7 +196,7 @@ The SDK groupId is `com.boomi.connsdk` — not `com.boomi.connector` (that is th
 
 Do not include multiple versions of the same JAR. (Maven equivalent, best-effort: `<scope>provided</scope>` on `connector-sdk-api` alone, default scope for util/rest/ws.)
 
-Avoid vendor Java SDKs (Stripe, AWS, ...) as dependencies: they typically use reflection internally, and a cloud runtime denies `setAccessible` with `ReflectPermission "suppressAccessChecks"`. Make HTTP calls directly. See gotchas.md, Cloud runtime restrictions, for the cloud denials.
+Avoid vendor Java SDKs (Stripe, AWS, ...) as dependencies: they typically use reflection internally, and a cloud runtime denies `setAccessible` with `ReflectPermission "suppressAccessChecks"`. Call the API with the REST framework connection's Apache client instead (rest_framework.md, Typed operations). See gotchas.md, Cloud runtime restrictions, for the cloud denials.
 
 `com.boomi.util:boomi-json-util` 1.2.x requires Jackson 2.10+, but its published POM declares no dependencies at all — Gradle and Maven both resolve it with no Jackson and no warning. Bundle Jackson explicitly: declare `jackson-databind` as `api`, which brings `jackson-core` and `jackson-annotations`. Every JSON splitter needs all three at runtime, `JsonRootArraySplitter` included, because `JsonSplitter`'s constructor initializes an `ObjectMapper`. Compilation passes with none of them, and the gap surfaces at first execution as a `NoClassDefFoundError`, which escapes `catch (Exception)`.
 

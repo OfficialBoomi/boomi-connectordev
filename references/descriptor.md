@@ -136,6 +136,8 @@ Methods: `GET_OBJECT_TYPES` (calls `Browser.getObjectTypes()`), `GET_OBJECT_DEFI
 
 **The first two pass or fail as a side effect of retrieving metadata**, so they need a readable metadata surface. An action-only API — one path, one `POST`, where invoking it does real work and costs something — has none, and nothing safe to probe either.
 
+With static object types, test with `GET_OBJECT_DEFINITIONS` or `CUSTOM`: a `getObjectTypes()` that returns a fixed list never reaches the endpoint, so a `GET_OBJECT_TYPES` test passes whatever the connection.
+
 `CUSTOM` is the method whose contract is purely pass/fail: have the tester send a request that is well-formed but deliberately invalid against the API's own schema, such as a body omitting a required field, and decide from the status class. An authentication or authorization refusal is the only failure; every other response is a pass.
 
 The rejection **is** the healthy answer, so a tester written as "anything but 2xx throws" makes Test Connection permanently fail against a working connection. Keep the probe itself side-effect free — a probe that really invokes the operation spends quota or creates a record on every click.
@@ -178,10 +180,10 @@ Update-style operations (EXECUTE/CREATE/UPDATE/UPSERT) receive their input docum
 
 **Choosing browse mode.** Two independent settings:
 
-- **Object types** — static: `<browseConfiguration><objectTypes>` (below); `getObjectTypes()` output is not used, `getObjectDefinitions()` still runs. Dynamic: omit `<objectTypes>`; `getObjectTypes()` supplies the list, and the wizard adds an object-type filter field.
+- **Object types** — static: `<browseConfiguration><objectTypes>` (below); `getObjectTypes()` output is not used, `getObjectDefinitions()` still runs. Dynamic: omit `<objectTypes>`; `getObjectTypes()` supplies the list, and the wizard adds an object-type filter field. Declare a fixed set statically, on each operation that browses; keep dynamic types for a set discovered from the endpoint.
 - **Connection** — decided by `requireConnectionForBrowse` alone. Omitted or `"false"`: the Import wizard offers no Connection selector, and during import both Browser methods see empty connection properties — no `<defaultValue>` substitution. `"true"`: a Connection is required and its values reach the Browser. Set it only when a Browser method needs credentials or connection settings; static object types do not make a Connection available.
 
-Static object types (replace `getObjectTypes()`) — `<browseConfiguration>` is a child of `<operation>`, and the `<objectTypes>` wrapper is required; omitting it fails with "Descriptor parsing failed":
+Static object types (replaces `getObjectTypes()` output) — `<browseConfiguration>` is a child of `<operation>`, and the `<objectTypes>` wrapper is required; omitting it fails with "Descriptor parsing failed":
 
 ```xml
 <browseConfiguration>

@@ -18,8 +18,8 @@ connector {
 
 dependencies {
     // connector-sdk-api is provided by the runtime and must not be bundled.
-    // connector-sdk-util is not, and brings boomi-util transitively.
-    api "com.boomi.connsdk:connector-sdk-util"
+    // connector-sdk-rest is not, and brings connector-sdk-util, boomi-util and Apache HttpClient transitively.
+    api "com.boomi.connsdk:connector-sdk-rest"
 }
 
 jar { archiveBaseName = "my-connector" }

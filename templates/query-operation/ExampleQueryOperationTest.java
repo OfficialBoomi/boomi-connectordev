@@ -47,11 +47,11 @@ public class ExampleQueryOperationTest {
         _server.start();
 
         Map<String, Object> connProps = new HashMap<>();
-        connProps.put("baseUrl", "http://127.0.0.1:" + _server.getAddress().getPort());
+        connProps.put("url", "http://127.0.0.1:" + _server.getAddress().getPort());
         _tester = new ConnectorTester(new BaseConnector() {
             @Override
             protected Operation createQueryOperation(OperationContext context) {
-                return new ExampleQueryOperation(context);
+                return new ExampleQueryOperation(new ExampleConnector.Connection(context));
             }
         });
         _tester.setOperationContext(OperationType.QUERY, connProps, new HashMap<>(), "Ticket", null);

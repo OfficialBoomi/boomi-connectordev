@@ -22,6 +22,16 @@ tester.testExecuteGetOperation("37", expectedResults);
 
 The package also covers browse, query, listen, and auth testing — see the `com.boomi.connector.testutil` Javadoc.
 
+`setOperationContext(type, conn, op, objectType, cookies)` has no parameter for a custom operation type or selected fields, so the operation sees `getCustomOperationType()` as `null`. Build a `SimpleOperationContext` and pass that instead:
+
+```java
+tester.setOperationContext(new SimpleOperationContext(tester.getConfig(), connector, OperationType.EXECUTE,
+        "POST", connProps, opProps, null, null));
+// selected fields, no custom type: new SimpleOperationContext(tester.getConfig(), connector, OperationType.QUERY, connProps, opProps, objectType, cookies, fieldList)
+```
+
+Pass `tester.getConfig()`, not `null`: a `SizeLimitedUpdateOperation` reads its limit from the config and throws `NullPointerException` on `OperationContext.getConfig()`.
+
 Drive **every** operation type the descriptor declares, not only the one under development. The example above drives a single GET; a suite shaped like it leaves a missing factory-method override on any other declared type to fail on that type's first execution, with every earlier checkpoint green (sdk_architecture.md, Connector class).
 
 Pass `new ArrayList<>(...)` to every `execute*Operation` call. `ConnectorTester` takes ownership of the `List<InputStream>` — and of the `List<String>` of ids a delete is given — and mutates it while closing the response, so a fixed-size or immutable list fails from inside the utility. `Arrays.asList(...)` and `Collections.singletonList(...)` both fail, surfacing as `UnsupportedOperationException` or as `ConcurrentModificationException` out of `SimpleOperationResponse.finishInput`.
