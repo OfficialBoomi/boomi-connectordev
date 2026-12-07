@@ -227,7 +227,7 @@ To suppress a Response Profile selector on a browsable operation, omit `<outputP
 field*  →  queryFilter?  →  browseConfiguration?  →  availableForTags?
 ```
 
-A browsable QUERY operation needs both `<queryFilter>` and `<browseConfiguration>`, so that is the default shape of a real QUERY connector.
+A browsable QUERY operation always needs `<queryFilter>`. It needs `<browseConfiguration>` only for static object types or `selectable` profile selectors; a QUERY whose Browser supplies the object types and profiles omits it (static object types: Choosing browse mode above; profile selectors: What governs the profile selectors above).
 
 `<availableForTags>` closes the operation. It wraps one or more `<value>` elements and restricts the operation to connectors carrying a matching tag.
 

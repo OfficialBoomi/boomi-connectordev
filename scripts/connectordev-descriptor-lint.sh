@@ -24,7 +24,8 @@ The schema is cached per version, so a pinned version runs offline after the
 first fetch. Point this at the source descriptor as you edit; the built copy is
 covered by connectordev-version.sh validate before upload.
 
-Exits non-zero if the descriptor fails to validate. Does not read .env.
+Exits non-zero if the descriptor fails to validate. Warns, without failing,
+when the descriptor is still the unmodified template. Does not read .env.
 EOF
 }
 [[ -z "${1:-}" ]] && { usage; exit 0; }
@@ -93,3 +94,9 @@ fi
 
 echo "Schema: $ROOT_XSD from connector-sdk-model $sdk_version"
 xmllint --noout --schema "$cache/$ROOT_XSD" "$descriptor" || exit 1
+
+# Warn on the unmodified template.
+template_descriptor="$(dirname "$0")/../templates/connector-project/src/main/resources/META-INF/connector-descriptor.xml"
+if [[ -f "$template_descriptor" ]] && diff -q -w -B "$template_descriptor" "$descriptor" >/dev/null 2>&1; then
+  echo "WARNING: $descriptor is still the unmodified template descriptor" >&2
+fi

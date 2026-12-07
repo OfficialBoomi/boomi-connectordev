@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.69
+
+- Document that API scripts read `.env` from the current directory
+- Clarify when a QUERY needs `<browseConfiguration>`
+- Add GraphQL to the framework table
+- Descriptor lint warns on the unmodified template
+
+
+## 0.0.68
+
+- Updated README disclaimer
+
+
 ## 0.0.67
 
 - Show how to test a custom operation type or selected fields with `SimpleOperationContext`.
